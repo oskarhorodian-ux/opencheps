@@ -195,13 +195,22 @@ private int fullmoveNumber = 1;
     }
 
     private void resetGameState() {
-        confirmedGrid = null;
-        candidateGrid = null;
-        candidateRepeats = 0;
-        lastEngineFen = "";
-        lastDisplayedArrowFen = "";
-        observedStm = Side.WHITE;
-        currentArrows.clear();
+    confirmedGrid = null;
+    candidateGrid = null;
+    candidateRepeats = 0;
+
+    lastEngineFen = "";
+    lastDisplayedArrowFen = "";
+
+    observedStm = Side.WHITE;
+
+    // Reset chess game history
+    castlingRights = "KQkq";
+    enPassantSquare = "-";
+    halfmoveClock = 0;
+    fullmoveNumber = 1;
+
+    currentArrows.clear();
     }
 
     private final Runnable sampleLoop = new Runnable() {
