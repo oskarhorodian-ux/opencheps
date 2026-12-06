@@ -360,7 +360,70 @@ private int fullmoveNumber = 1;
                 panelStatus("Position invalid (" + v.reason + ") · keeping previous");
                 return;
             }
+// Update FEN game history from the detected move
+char movedPiece = confirmedGrid[m.fromRow][m.fromFile];
+char capturedPiece = confirmedGrid[m.toRow][m.toFile];
 
+int fr = m.fromRow;
+int ff = m.fromFile;
+int tr = m.toRow;
+int tf = m.toFile;
+
+// Convert board coordinates to standard chess orientation
+if (classifier.bootstrapSide() == Side.BLACK) {
+    fr = 7 - fr;
+    ff = 7 - ff;
+    tr = 7 - tr;
+    tf = 7 - tf;
+}
+
+// Update castling rights
+if (movedPiece == 'K') {
+    castlingRights = castlingRights.replace("K", "").replace("Q", "");
+} else if (movedPiece == 'k') {
+    castlingRights = castlingRights.replace("k", "").replace("q", "");
+}
+
+if (movedPiece == 'R') {
+    if (fr == 7 && ff == 0) castlingRights = castlingRights.replace("Q", "");
+    if (fr == 7 && ff == 7) castlingRights = castlingRights.replace("K", "");
+} else if (movedPiece == 'r') {
+    if (fr == 0 && ff == 0) castlingRights = castlingRights.replace("q", "");
+    if (fr == 0 && ff == 7) castlingRights = castlingRights.replace("k", "");
+}
+
+// Remove castling rights if a rook was captured on its starting square
+if (capturedPiece == 'R') {
+    if (tr == 7 && tf == 0) castlingRights = castlingRights.replace("Q", "");
+    if (tr == 7 && tf == 7) castlingRights = castlingRights.replace("K", "");
+} else if (capturedPiece == 'r') {
+    if (tr == 0 && tf == 0) castlingRights = castlingRights.replace("q", "");
+    if (tr == 0 && tf == 7) castlingRights = castlingRights.replace("k", "");
+}
+
+if (castlingRights.isEmpty()) castlingRights = "-";
+
+// En passant target
+enPassantSquare = "-";
+if (Character.toLowerCase(movedPiece) == 'p' && Math.abs(fr - tr) == 2) {
+    int targetRow = (fr + tr) / 2;
+    enPassantSquare = "" + (char)('a' + tf) + (8 - targetRow);
+}
+
+// Move counters
+boolean isPawnMove = Character.toLowerCase(movedPiece) == 'p';
+boolean isCapture = capturedPiece != '.' && capturedPiece != 0
+        || m.kind == MoveAnalyzer.Kind.EN_PASSANT;
+
+if (isPawnMove || isCapture) {
+    halfmoveClock = 0;
+} else {
+    halfmoveClock++;
+}
+
+if (m.mover == Side.BLACK) {
+    fullmoveNumber++;
+}
             confirmedGrid = grid;
             classifier.commitConfirmed(confirmedGrid, bmp, board);
             observedStm = m.mover == Side.WHITE ? Side.BLACK : Side.WHITE;
