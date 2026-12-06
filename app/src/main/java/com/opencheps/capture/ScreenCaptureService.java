@@ -76,7 +76,12 @@ public class ScreenCaptureService extends Service {
     private volatile boolean paused = false;
 
     private Side userSide = Side.WHITE;
-
+// Chess game history
+private String castlingRights = "KQkq";
+private String enPassantSquare = "-";
+private int halfmoveClock = 0;
+private int fullmoveNumber = 1;
+    
     private char[][] confirmedGrid;
     private char[][] candidateGrid;
     private int candidateRepeats;
