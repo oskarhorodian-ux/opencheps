@@ -465,7 +465,15 @@ if (m.mover == Side.BLACK) {
             panelStatus("Invalid: " + v.reason);
             return;
         }
-        String fen = FenBuilder.build(confirmedGrid, classifier.bootstrapSide(), userSide);
+        String fen = FenBuilder.build(
+        confirmedGrid,
+        classifier.bootstrapSide(),
+        observedStm,
+        castlingRights,
+        enPassantSquare,
+        halfmoveClock,
+        fullmoveNumber
+);
         if (fen == null) { panelStatus("FEN build failed"); return; }
         if (fen.equals(lastEngineFen)) {
             repushCurrentArrows(board);
