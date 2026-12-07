@@ -2,7 +2,9 @@ name: Android CI
 
 on:
   push:
-    branches: [ main, feature/digital-board-recognition ]
+    branches: [ main, 'feature/**' ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
