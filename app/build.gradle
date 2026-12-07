@@ -11,8 +11,25 @@ android {
         applicationId "com.opencheps"
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName "0.3.0"
+        versionCode 3
+        versionName "0.3.1"
+    }
+
+    flavorDimensions += "abi"
+    productFlavors {
+        arm64 {
+            dimension "abi"
+            ndk { abiFilters "arm64-v8a" }
+        }
+        armv7 {
+            dimension "abi"
+            ndk { abiFilters "armeabi-v7a" }
+        }
+    }
+
+    sourceSets {
+        arm64 { assets.srcDir("src/arm64/assets") }
+        armv7 { assets.srcDir("src/armv7/assets") }
     }
 
     buildTypes {
@@ -33,15 +50,6 @@ android {
     packagingOptions {
         jniLibs {
             useLegacyPackaging true
-        }
-    }
-
-    splits {
-        abi {
-            enable true
-            reset()
-            include 'arm64-v8a', 'armeabi-v7a'
-            universalApk false
         }
     }
 }
