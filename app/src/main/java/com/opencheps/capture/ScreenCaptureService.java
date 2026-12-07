@@ -57,7 +57,7 @@ public class ScreenCaptureService extends Service {
 
     private static final int[]   ARROW_COLORS = { 0xFF00C853, 0xFFFFB300, 0xFF29B6F6 };
     private static final float[] ARROW_WIDTHS = { 18f, 13f, 10f };
-    private static final long    SAMPLE_PERIOD_MS = 500;
+    private static final long    SAMPLE_PERIOD_MS = 1200;
     private static final int     LOST_BOARD_THRESHOLD = 8;
 
     private MediaProjection projection;
