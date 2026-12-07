@@ -190,6 +190,7 @@ private int fullmoveNumber = 1;
                     @Override public void onAutoMoveToggle(boolean enabled) {
                         autoMovesEnabled = enabled;
                         autoReady = enabled;
+                        if (enabled) lastEngineFen = "";
                         autoAwaitingOwnMoveApplied = false;
                         autoWaitingForOpponent = false;
                         autoExpectedPlacement = null;
