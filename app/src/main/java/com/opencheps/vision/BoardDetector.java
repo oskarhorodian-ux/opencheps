@@ -18,7 +18,7 @@ public class BoardDetector {
 
     private static final String TAG = "OC/Detector";
     private static final int WORK_MAX_EDGE = 360;
-    private static final double ACCEPT_THRESHOLD = 6.5;
+    private static final double ACCEPT_THRESHOLD = 18.0;
     private static volatile double lastScore = -1.0;
 
     public static double getLastScore() { return lastScore; }
