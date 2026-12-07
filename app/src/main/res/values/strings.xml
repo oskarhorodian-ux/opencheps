@@ -19,4 +19,5 @@
     <string name="think_help">Чем дольше анализ, тем сильнее расчёт, но тем медленнее ответ. Stockfish 18 использует до 2 потоков.</string>
     <string name="arrows_count">Количество вариантов: 3</string>
     <string name="think_initial">Время анализа: 1500 мс</string>
+    <string name="accessibility_chess_tap_description">OpenCheps может выполнять ходы касаниями только после явного подтверждения игры против бота.</string>
 </resources>
