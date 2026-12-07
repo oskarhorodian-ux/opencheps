@@ -89,7 +89,7 @@ jobs:
           done
 
       - name: List APKs
-        run: find app/build/outputs/apk -name '*.apk' -exec ls -lh {} \\;
+        run: find app/build/outputs/apk -name '*.apk' -exec ls -lh {} +
 
       - name: Upload arm64 APK
         uses: actions/upload-artifact@v4
