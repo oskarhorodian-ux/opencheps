@@ -49,7 +49,7 @@ public class MainActivity extends AppCompatActivity {
                     btnStart.setEnabled(false);
                     moveTaskToBack(true);
                 } else {
-                    toast("Screen capture not granted");
+                    toast("Доступ к захвату экрана не предоставлен");
                 }
             });
 
@@ -80,7 +80,7 @@ public class MainActivity extends AppCompatActivity {
         multiPvBar.setMax(2);
         multiPvBar.setProgress(pv - 1);
         thinkTv.setText(thinkLabelText(think));
-        multiPvTv.setText("Arrows to show: " + pv);
+        multiPvTv.setText("Количество вариантов: " + pv);
         if ("b".equals(side)) sideBlack.setChecked(true); else sideWhite.setChecked(true);
 
         thinkBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -95,7 +95,7 @@ public class MainActivity extends AppCompatActivity {
         multiPvBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar b, int v, boolean u) {
                 int n = v + 1;
-                multiPvTv.setText("Arrows to show: " + n);
+                multiPvTv.setText("Количество вариантов: " + n);
                 sp.edit().putInt(Prefs.KEY_MULTIPV, n).apply();
             }
             @Override public void onStartTrackingTouch(SeekBar b) {}
@@ -107,7 +107,7 @@ public class MainActivity extends AppCompatActivity {
 
         btnOverlay.setOnClickListener(v -> requestOverlay());
         btnStart.setOnClickListener(v -> {
-            if (!Settings.canDrawOverlays(this)) { toast("Grant overlay permission first"); return; }
+            if (!Settings.canDrawOverlays(this)) { toast("Сначала разрешите отображение поверх других приложений"); return; }
             projectionLauncher.launch(mpm.createScreenCaptureIntent());
         });
         btnStop.setOnClickListener(v -> {
@@ -125,11 +125,11 @@ public class MainActivity extends AppCompatActivity {
 
     private String thinkLabelText(int ms) {
         String strength;
-        if (ms < 500)       strength = "fast (≈2200 elo)";
-        else if (ms < 1000) strength = "balanced (≈2700 elo)";
-        else if (ms < 2000) strength = "strong (≈3000 elo)";
-        else                strength = "max (≈3300+ elo)";
-        return "Think time: " + ms + " ms — " + strength;
+        if (ms < 500)       strength = "быстро (≈2200 ЭЛО)";
+        else if (ms < 1000) strength = "сбалансированно (≈2700 ЭЛО)";
+        else if (ms < 2000) strength = "сильно (≈3000 ЭЛО)";
+        else                strength = "максимум (≈3300+ ЭЛО)";
+        return "Время анализа: " + ms + " мс — " + strength;
     }
 
     @Override protected void onResume() {
