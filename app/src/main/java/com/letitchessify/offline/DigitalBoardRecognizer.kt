@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import org.opencv.android.Utils
 import org.opencv.core.Mat
 import org.opencv.imgproc.Imgproc
+import org.opencv.android.OpenCVLoader
 import kotlin.math.max
 import kotlin.math.min
 
@@ -22,7 +23,12 @@ class DigitalBoardRecognizer(context: android.content.Context) {
         val tier: String
     )
 
-    private val classifier = Classifier(context.applicationContext)
+    private val classifier: Classifier
+
+    init {
+        check(OpenCVLoader.initLocal()) { "Не удалось загрузить OpenCV" }
+        classifier = Classifier(context.applicationContext)
+    }
 
     fun recognize(bitmap: Bitmap, userIsBlack: Boolean): Result? {
         val rgba = Mat()
