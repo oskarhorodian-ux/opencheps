@@ -64,26 +64,33 @@ jobs:
           echo "${SF18_ARM64_SHA}  libstockfish-arm64.so" | sha256sum -c -
           echo "${SF18_ARMV7_SHA}  libstockfish-armv7.so" | sha256sum -c -
 
-      - name: Install Stockfish 18 into jniLibs
+      - name: Package Stockfish as executable assets
         run: |
-          mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7a
-          cp sf-cache/libstockfish-arm64.so  app/src/main/jniLibs/arm64-v8a/libstockfish.so
-          cp sf-cache/libstockfish-armv7.so  app/src/main/jniLibs/armeabi-v7a/libstockfish.so
-          ls -la app/src/main/jniLibs/*/
+          set -euo pipefail
+          mkdir -p app/src/arm64/assets/stockfish app/src/armv7/assets/stockfish
+          cp sf-cache/libstockfish-arm64.so app/src/arm64/assets/stockfish/stockfish
+          cp sf-cache/libstockfish-armv7.so app/src/armv7/assets/stockfish/stockfish
+          file app/src/arm64/assets/stockfish/stockfish
+          file app/src/armv7/assets/stockfish/stockfish
 
-      - name: Build debug APK splits
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - name: Build separate ABI APKs
+        run: gradle :app:assembleArm64Debug :app:assembleArmv7Debug --no-daemon --stacktrace
 
       - name: Validate generated APKs
         run: |
           set -euo pipefail
           SDK_BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
-          for apk in app/build/outputs/apk/debug/*-debug.apk; do
+          for apk in app/build/outputs/apk/*/debug/*.apk; do
             [ -f "$apk" ] || continue
             echo "=== $apk ==="
             "$SDK_BUILD_TOOLS/zipalign" -c -v 4 "$apk"
             "$SDK_BUILD_TOOLS/apksigner" verify --verbose --print-certs "$apk"
             "$SDK_BUILD_TOOLS/aapt" dump badging "$apk" | head -n 5
+            unzip -Z1 "$apk" | grep -q '^assets/stockfish/stockfish$'
+            if unzip -Z1 "$apk" | grep -q '^lib/.*/libstockfish.so$'; then
+              echo "ERROR: Stockfish executable was incorrectly packaged as a JNI library"
+              exit 1
+            fi
             sha256sum "$apk"
             unzip -t "$apk" | tail -n 1
           done
@@ -95,12 +102,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: opencheps-arm64-v8a-debug
-          path: app/build/outputs/apk/debug/*arm64-v8a*.apk
+          path: app/build/outputs/apk/arm64/debug/*.apk
           if-no-files-found: error
 
       - name: Upload armv7 APK
         uses: actions/upload-artifact@v4
         with:
           name: opencheps-armeabi-v7a-debug
-          path: app/build/outputs/apk/debug/*armeabi-v7a*.apk
+          path: app/build/outputs/apk/armv7/debug/*.apk
           if-no-files-found: error
