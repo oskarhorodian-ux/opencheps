@@ -262,7 +262,9 @@ object ChessboardGridDetector {
             }
 
             val roi = org.opencv.core.Rect(left, top, right - left + 1, bottom - top + 1)
-            cur = Mat(cur, roi)
+            val next = Mat(cur, roi)
+            if (cur !== img) cur.release()
+            cur = next
             xOff += left
             yOff += top
         }
@@ -482,6 +484,7 @@ object ChessboardGridDetector {
         val autocrop = autocropBorders(img)
         val wasCropped = autocrop.xOff != 0 || autocrop.yOff != 0 ||
             autocrop.cropped.rows() != img.rows() || autocrop.cropped.cols() != img.cols()
+        fun releaseAutocrop() { if (autocrop.cropped !== img) autocrop.cropped.release() }
         if (wasCropped) {
             val cropped = findGridCandidatesScaled(autocrop.cropped, n)
             allCandidates.addAll(cropped.map { c ->
@@ -496,6 +499,7 @@ object ChessboardGridDetector {
         if (validTier1.isNotEmpty()) {
             val best = validTier1.maxByOrNull { it.score }!!
             Log.d("ChessGridDetector", "Tier 1 (lines) succeeded in ${elapsed()}ms, score=${best.score}")
+            releaseAutocrop()
             return best.copy(tierName = "tier1-lines")
         }
         Log.d("ChessGridDetector", "Tier 1 (lines) found 0 valid candidates after ${elapsed()}ms, falling to Tier 2")
@@ -513,6 +517,7 @@ object ChessboardGridDetector {
             // within-tier tie-break: score first, alignment as secondary
             val best = tier2.sortedWith(compareByDescending<GridRefinement.QuadCandidate> { it.score }.thenByDescending { it.alignment }).first()
             Log.d("ChessGridDetector", "Tier 2 (color quad) succeeded in ${elapsed()}ms, score=${best.score}")
+            releaseAutocrop()
             return GridResult(best.grid, best.score, "tier2-color-quad")
         }
         Log.d("ChessGridDetector", "Tier 2 (color quad) found 0 candidates after ${elapsed()}ms, falling to Tier 3")
@@ -527,6 +532,7 @@ object ChessboardGridDetector {
         if (tier3.isNotEmpty()) {
             val best = tier3.sortedWith(compareByDescending<GridRefinement.QuadCandidate> { it.score }.thenByDescending { it.alignment }).first()
             Log.d("ChessGridDetector", "Tier 3 (edge quad) succeeded in ${elapsed()}ms, score=${best.score}")
+            releaseAutocrop()
             return GridResult(best.grid, best.score, "tier3-edge-quad")
         }
         Log.d("ChessGridDetector", "Tier 3 (edge quad) found 0 candidates after ${elapsed()}ms, falling to Tier 4")
@@ -541,6 +547,7 @@ object ChessboardGridDetector {
         if (tier4.isNotEmpty()) {
             val best = tier4.sortedWith(compareByDescending<GridTier4Bbox.Tier4Result> { it.score }.thenByDescending { it.alignment }).first()
             Log.d("ChessGridDetector", "Tier 4 (bbox) succeeded in ${elapsed()}ms, score=${best.score}")
+            releaseAutocrop()
             return GridResult(best.grid, best.score, "tier4-bbox")
         }
         Log.d("ChessGridDetector", "Tier 4 (bbox) found 0 candidates after ${elapsed()}ms, falling to Tier 5")
@@ -555,10 +562,12 @@ object ChessboardGridDetector {
         if (tier5.isNotEmpty()) {
             val best = tier5.sortedWith(compareByDescending<GridTier5Periodicity.Tier5Result> { it.score }.thenByDescending { it.alignment }).first()
             Log.d("ChessGridDetector", "Tier 5 (periodicity) succeeded in ${elapsed()}ms, score=${best.score}")
+            releaseAutocrop()
             return GridResult(best.grid, best.score, "tier5-periodicity")
         }
 
         Log.d("ChessGridDetector", "ALL 5 TIERS FAILED after ${elapsed()}ms -- no grid found")
+        releaseAutocrop()
         return null
     }
 
