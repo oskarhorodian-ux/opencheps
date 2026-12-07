@@ -2,6 +2,8 @@ package com.opencheps.overlay;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.Intent;
+import android.provider.Settings;
 import android.graphics.PixelFormat;
 import android.os.Build;
 import android.view.Gravity;
@@ -13,6 +15,7 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 
 import com.opencheps.R;
+import com.opencheps.automation.ChessTapAccessibilityService;
 import com.opencheps.util.Side;
 
 public class FloatingPanel {
@@ -23,6 +26,9 @@ public class FloatingPanel {
     private WindowManager.LayoutParams lp;
     private TextView statusTv, evalTv, sideWhiteTv, sideBlackTv;
     private ImageButton toggleBtn, collapseBtn;
+    private TextView autoBtn;
+    private boolean autoEnabled = false;
+    private boolean autoConfirmPending = false;
     private View detailsRow;
     private boolean collapsed = false;
     private boolean paused = false;
@@ -34,6 +40,7 @@ public class FloatingPanel {
         void onStop();
         void onRecalibrate();
         void onSideChange(Side newSide);
+        void onAutoMoveToggle(boolean enabled);
     }
     private Listener listener;
 
@@ -54,12 +61,19 @@ public class FloatingPanel {
         sideBlackTv = root.findViewById(R.id.sideBlack);
         toggleBtn   = root.findViewById(R.id.panelToggle);
         collapseBtn = root.findViewById(R.id.panelCollapse);
+        autoBtn = root.findViewById(R.id.panelAuto);
         detailsRow = root.findViewById(R.id.panelDetails);
         ImageButton stopBtn  = root.findViewById(R.id.panelStop);
         ImageButton recalBtn = root.findViewById(R.id.panelRecal);
 
         toggleBtn.setOnClickListener(v -> {
             paused = !paused;
+            if (paused && autoEnabled) {
+                autoEnabled = false;
+                autoConfirmPending = false;
+                autoBtn.setText("AUTO: ВЫКЛ");
+                if (listener != null) listener.onAutoMoveToggle(false);
+            }
             toggleBtn.setImageResource(paused
                     ? android.R.drawable.ic_media_play
                     : android.R.drawable.ic_media_pause);
@@ -70,6 +84,41 @@ public class FloatingPanel {
         });
         recalBtn.setOnClickListener(v -> {
             if (listener != null) listener.onRecalibrate();
+        });
+
+        autoBtn.setOnClickListener(v -> {
+            if (autoEnabled) {
+                autoEnabled = false;
+                autoConfirmPending = false;
+                autoBtn.setText("AUTO: ВЫКЛ");
+                autoBtn.setBackgroundResource(R.drawable.panel_btn_alt);
+                if (listener != null) listener.onAutoMoveToggle(false);
+                setStatus("Автоходы выключены");
+                return;
+            }
+            if (!ChessTapAccessibilityService.isEnabled()) {
+                try {
+                    Intent settings = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                    settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    ctx.startActivity(settings);
+                    setStatus("Включите службу OpenCheps в специальных возможностях");
+                } catch (Exception e) {
+                    setStatus("Не удалось открыть настройки специальных возможностей");
+                }
+                return;
+            }
+            if (!autoConfirmPending) {
+                autoConfirmPending = true;
+                autoBtn.setText("ПОДТВЕРДИТЬ");
+                setStatus("Нажмите ещё раз, только если это игра против бота и сейчас ваш ход");
+                return;
+            }
+            autoConfirmPending = false;
+            autoEnabled = true;
+            autoBtn.setText("AUTO: ВКЛ");
+            autoBtn.setBackgroundResource(R.drawable.panel_btn);
+            if (listener != null) listener.onAutoMoveToggle(true);
+            setStatus("Автоходы включены · аварийное отключение кнопкой AUTO");
         });
         collapseBtn.setOnClickListener(v -> {
             collapsed = !collapsed;
