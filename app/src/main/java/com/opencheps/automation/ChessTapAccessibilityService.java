@@ -45,11 +45,13 @@ public class ChessTapAccessibilityService extends AccessibilityService {
                 || fromRank < 0 || fromRank > 7 || toRank < 0 || toRank > 7) return false;
         if (!s.moveInProgress.compareAndSet(false, true)) return false;
 
-        int sx = board.left + (int)((fromFile + .5f) * board.width() / 8f);
+        int screenFromFile = whiteAtBottom ? fromFile : 7 - fromFile;
+        int screenToFile = whiteAtBottom ? toFile : 7 - toFile;
+        int sx = board.left + (int)((screenFromFile + .5f) * board.width() / 8f);
         int sy = whiteAtBottom
                 ? board.bottom - (int)((fromRank + .5f) * board.height() / 8f)
                 : board.top + (int)((fromRank + .5f) * board.height() / 8f);
-        int ex = board.left + (int)((toFile + .5f) * board.width() / 8f);
+        int ex = board.left + (int)((screenToFile + .5f) * board.width() / 8f);
         int ey = whiteAtBottom
                 ? board.bottom - (int)((toRank + .5f) * board.height() / 8f)
                 : board.top + (int)((toRank + .5f) * board.height() / 8f);
