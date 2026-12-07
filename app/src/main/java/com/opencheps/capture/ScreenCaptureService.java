@@ -252,7 +252,7 @@ private int fullmoveNumber = 1;
                     if (lostBoardCount == 1) panelStatus("Looking for board…");
                     return;
                 }
-                panelStatus("Board lost (" + lostBoardCount + ")");
+                panelStatus("Доска не найдена · контраст " + Math.round(BoardDetector.getLastScore()));
                 OverlayService.clearAll();
                 return;
             }
