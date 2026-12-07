@@ -575,7 +575,15 @@ if (m.mover == Side.BLACK) {
 
     private String fenOf(char[][] grid) {
         if (grid == null) return "";
-        String f = FenBuilder.build(grid, classifier.bootstrapSide(), userSide);
+        String f = FenBuilder.build(
+        grid,
+        classifier.bootstrapSide(),
+        observedStm,
+        castlingRights,
+        enPassantSquare,
+        halfmoveClock,
+        fullmoveNumber
+);
         return f == null ? "" : f;
     }
 
