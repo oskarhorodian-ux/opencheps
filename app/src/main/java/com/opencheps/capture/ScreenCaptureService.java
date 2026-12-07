@@ -495,7 +495,7 @@ if (m.mover == Side.BLACK) {
             String evalStr = best.mate
                     ? "M" + Math.abs(plyToMate(best.cp))
                     : String.format("%+.2f", best.cp / 100.0);
-            panelEval("YOU (" + userSide + ") " + formatUci(best.uci) + "  " + evalStr);
+            panelEval("ЛУЧШИЙ ХОД: " + formatUci(best.uci) + "  ·  оценка " + evalStr);
             panelStatus("Your move (" + dt + " ms)");
         } catch (Exception e) {
             Log.w(TAG, "engine query failed", e);
@@ -629,7 +629,46 @@ if (m.mover == Side.BLACK) {
 
     private void panelStatus(String s) {
         FloatingPanel p = OverlayService.panel();
-        if (p != null) p.setStatus(s);
+        if (p != null) p.setStatus(translateStatus(s));
+    }
+
+    private String translateStatus(String s) {
+        if (s == null) return "";
+        if (s.startsWith("Engine ready")) return "Движок готов · играете за " + sideRu(userSide);
+        if (s.startsWith("Engine error")) return "Ошибка движка: " + s.substring("Engine error:".length()).trim();
+        if (s.startsWith("Starting as")) return "Запуск · ваш цвет: " + sideRu(userSide);
+        if (s.equals("Paused")) return "Пауза";
+        if (s.equals("Resumed")) return "Продолжаю анализ";
+        if (s.startsWith("Recalibrating")) return "Калибровка · покажите начальную позицию";
+        if (s.startsWith("Switched to")) return "Цвет изменён · нужна калибровка";
+        if (s.startsWith("Now playing")) return "Ваш цвет: " + sideRu(userSide);
+        if (s.startsWith("Looking for board")) return "Ищу шахматную доску…";
+        if (s.startsWith("Board lost")) return "Доска не найдена (" + s.replaceAll("[^0-9]", "") + ")";
+        if (s.startsWith("Board found")) return "Доска найдена · жду запуска движка";
+        if (s.startsWith("Show STARTING")) return "Покажите начальную расстановку для калибровки";
+        if (s.startsWith("Board shows")) return "Неверная ориентация доски · измените цвет или переверните её";
+        if (s.startsWith("Calibrated")) return "Калибровка завершена · вы играете за " + sideRu(userSide);
+        if (s.contains("'s turn — waiting")) return "Ход соперника · жду";
+        if (s.equals("Your move (ready)")) return "Ваш ход · подсказки готовы";
+        if (s.equals("Saw change…")) return "Обнаружено изменение позиции…";
+        if (s.equals("Saw change… confirming")) return "Проверяю изменение позиции…";
+        if (s.equals("Forced re-sync")) return "Позиция синхронизирована повторно";
+        if (s.startsWith("Position unclear")) return "Не удалось распознать позицию · " + s.substring("Position unclear".length()).trim();
+        if (s.startsWith("Unclear change")) return "Неясное изменение · " + s.substring("Unclear change".length()).trim();
+        if (s.startsWith("Position invalid")) return "Некорректная позиция · оставляю предыдущую";
+        if (s.startsWith("Invalid:")) return "Ошибка позиции: " + s.substring(8).trim();
+        if (s.equals("FEN build failed")) return "Не удалось собрать описание позиции";
+        if (s.startsWith("Thinking")) return "Анализирую позицию " + s.replace("Thinking", "").trim();
+        if (s.equals("No legal move")) return "Допустимых ходов нет";
+        if (s.startsWith("Your move (")) return "Ваш ход · расчёт готов " + s.substring("Your move (".length());
+        if (s.equals("Engine query failed")) return "Ошибка анализа движком";
+        if (s.startsWith("WHITE played")) return "Белые сделали ход";
+        if (s.startsWith("BLACK played")) return "Чёрные сделали ход";
+        return s;
+    }
+
+    private String sideRu(Side side) {
+        return side == Side.BLACK ? "чёрных" : "белых";
     }
 
     private void panelEval(String s) {
@@ -699,7 +738,7 @@ if (m.mover == Side.BLACK) {
                 .setContentText(getString(R.string.notif_text))
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setOngoing(true)
-                .addAction(0, "Stop", stopPi)
+                .addAction(0, "Остановить", stopPi)
                 .build();
 
         if (Build.VERSION.SDK_INT >= 29) {
