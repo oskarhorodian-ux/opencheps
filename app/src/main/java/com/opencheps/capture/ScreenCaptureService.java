@@ -28,6 +28,7 @@ import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 
 import com.opencheps.R;
+import com.opencheps.automation.ChessTapAccessibilityService;
 import com.opencheps.engine.StockfishEngine;
 import com.opencheps.overlay.ArrowOverlayView;
 import com.opencheps.overlay.FloatingPanel;
@@ -76,6 +77,7 @@ public class ScreenCaptureService extends Service {
     private float capToScreenX = 1f, capToScreenY = 1f;
     private volatile boolean busy = false;
     private volatile boolean paused = false;
+    private volatile boolean autoMovesEnabled = false;
 
     private Side userSide = Side.WHITE;
 // Chess game history
@@ -163,6 +165,7 @@ private int fullmoveNumber = 1;
                 p.setListener(new FloatingPanel.Listener() {
                     @Override public void onPauseToggle(boolean isPaused) {
                         paused = isPaused;
+                        if (isPaused) autoMovesEnabled = false;
                         if (isPaused) {
                             OverlayService.clearAll();
                             panelStatus("Paused");
@@ -175,7 +178,14 @@ private int fullmoveNumber = 1;
                             panelStatus("Resumed");
                         }
                     }
-                    @Override public void onStop() { stopSelf(); }
+
+                    @Override public void onStop() { autoMovesEnabled = false; stopSelf(); }
+                    @Override public void onAutoMoveToggle(boolean enabled) {
+                        autoMovesEnabled = enabled;
+                        panelStatus(enabled
+                                ? "AUTO включён · ожидается безопасная проверка хода"
+                                : "Автоматические ходы выключены");
+                    }
                     @Override public void onRecalibrate() {
                         classifier.reset();
                         resetGameState();
