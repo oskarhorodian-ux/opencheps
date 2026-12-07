@@ -38,6 +38,7 @@ import com.opencheps.vision.BoardDetector;
 import com.opencheps.vision.FenBuilder;
 import com.opencheps.vision.MoveAnalyzer;
 import com.opencheps.vision.PieceClassifier;
+import com.letitchessify.offline.DigitalBoardRecognizer;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -68,6 +69,7 @@ public class ScreenCaptureService extends Service {
     private StockfishEngine  engine;
     private boolean engineReady;
     private PieceClassifier  classifier;
+    private DigitalBoardRecognizer digitalRecognizer;
 
     private int captureW, captureH, density;
     private int screenW, screenH;
@@ -128,6 +130,13 @@ private int fullmoveNumber = 1;
         classifier = new PieceClassifier();
 
         worker.post(() -> {
+            try {
+                digitalRecognizer = new DigitalBoardRecognizer(getApplicationContext());
+                panelStatus("Цифровой распознаватель загружен");
+            } catch (Exception e) {
+                Log.e(TAG, "digital recognizer init failed", e);
+                panelStatus("Ошибка загрузки распознавания: " + e.getMessage());
+            }
             try {
                 engine.start(getApplicationContext());
                 engineReady = true;
@@ -244,7 +253,18 @@ private int fullmoveNumber = 1;
             img.close();
             img = null;
 
-            BoardDetector.Board board = BoardDetector.locate(bmp);
+            DigitalBoardRecognizer.Result digital = null;
+            if (digitalRecognizer != null) {
+                try {
+                    digital = digitalRecognizer.recognize(bmp, userSide == Side.BLACK);
+                } catch (Throwable t) {
+                    Log.e(TAG, "digital recognition failed", t);
+                    panelStatus("Ошибка распознавания доски");
+                }
+            }
+            BoardDetector.Board board = digital != null
+                    ? new BoardDetector.Board(digital.left, digital.top, digital.side, digital.confidence)
+                    : (digitalRecognizer == null ? BoardDetector.locate(bmp) : null);
 
             if (board == null) {
                 lostBoardCount++;
@@ -252,7 +272,9 @@ private int fullmoveNumber = 1;
                     if (lostBoardCount == 1) panelStatus("Looking for board…");
                     return;
                 }
-                panelStatus("Доска не найдена · контраст " + Math.round(BoardDetector.getLastScore()));
+                panelStatus(digitalRecognizer == null
+                        ? "Не загружен цифровой распознаватель"
+                        : "Не удалось распознать доску · проверьте, чтобы она целиком помещалась на экране");
                 OverlayService.clearAll();
                 return;
             }
@@ -262,7 +284,27 @@ private int fullmoveNumber = 1;
             OverlayService.setBoardBounds(screenBounds);
 
             if (!engineReady) {
-                panelStatus("Board found · waiting for engine");
+                panelStatus("Доска распознана · жду запуска движка");
+                return;
+            }
+
+            if (digital != null) {
+                String[] parts = digital.fen.trim().split("\\s+");
+                if (parts.length >= 6) {
+                    parts[1] = userSide == Side.BLACK ? "b" : "w";
+                    String fen = String.join(" ", parts);
+                    OverlayService.setBoardFrameColor(0x6600C853);
+                    panelStatus("Доска распознана · " + digital.tier + " · точность "
+                            + Math.round(digital.confidence * 100) + "%");
+                    if (!fen.equals(lastEngineFen)) {
+                        queryEngineAndRenderFromFen(fen, board);
+                    } else {
+                        repushCurrentArrows(board);
+                        panelStatus("Позиция распознана · подсказки готовы");
+                    }
+                } else {
+                    panelStatus("Не удалось собрать позицию для анализа");
+                }
                 return;
             }
 
@@ -455,6 +497,34 @@ if (m.mover == Side.BLACK) {
         return v.ok ? grid : null;
     }
 
+    private void queryEngineAndRenderFromFen(String fen, BoardDetector.Board board) {
+        lastEngineFen = fen;
+        int think = Prefs.thinkMs(getApplicationContext());
+        int multiPv = Math.max(1, Math.min(3, Prefs.multiPv(getApplicationContext())));
+        panelStatus("Анализирую распознанную позицию…");
+        try {
+            long t0 = System.currentTimeMillis();
+            List<StockfishEngine.Pv> pvs = engine.topMoves(fen, think, multiPv);
+            long dt = System.currentTimeMillis() - t0;
+            if (pvs.isEmpty()) {
+                panelStatus("Для позиции не найден допустимый ход");
+                return;
+            }
+            currentArrows = buildArrows(pvs, board);
+            lastDisplayedArrowFen = fen;
+            OverlayService.pushArrows(currentArrows, boardBoundsOnScreen(board));
+            StockfishEngine.Pv best = pvs.get(0);
+            String evalStr = best.mate
+                    ? "M" + Math.abs(plyToMate(best.cp))
+                    : String.format("%+.2f", best.cp / 100.0);
+            panelEval("ЛУЧШИЙ ХОД: " + formatUci(best.uci) + "  ·  оценка " + evalStr);
+            panelStatus("Анализ готов · " + dt + " мс");
+        } catch (Exception e) {
+            Log.e(TAG, "digital FEN engine query failed", e);
+            panelStatus("Ошибка анализа распознанной позиции");
+        }
+    }
+
     private void queryEngineAndRender(BoardDetector.Board board, Bitmap currentBitmap) {
         if (confirmedGrid == null) return;
         FenBuilder.Validation v = FenBuilder.validate(
@@ -516,7 +586,7 @@ if (m.mover == Side.BLACK) {
     private List<ArrowOverlayView.Arrow> buildArrows(
             List<StockfishEngine.Pv> pvs, BoardDetector.Board board) {
         List<ArrowOverlayView.Arrow> out = new ArrayList<>();
-        Side persp = classifier.bootstrapSide();
+        Side persp = userSide;
         float cellX = board.square * capToScreenX;
         float cellY = board.square * capToScreenY;
         float cellAvg = (cellX + cellY) * 0.5f;
