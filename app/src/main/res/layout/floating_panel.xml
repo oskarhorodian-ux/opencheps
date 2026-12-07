@@ -80,6 +80,21 @@
             android:layout_height="34dp"
             android:layout_marginStart="3dp"
             android:contentDescription="Свернуть панель"/>
+
+        <TextView
+            android:id="@+id/panelAuto"
+            android:text="AUTO: ВЫКЛ"
+            android:textColor="#FFFFFFFF"
+            android:textStyle="bold"
+            android:textSize="10sp"
+            android:gravity="center"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:background="@drawable/panel_btn_alt"
+            android:layout_width="72dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="3dp"
+            android:contentDescription="Автоматические ходы против бота"/>
     </LinearLayout>
 
     <LinearLayout
