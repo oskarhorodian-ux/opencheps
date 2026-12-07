@@ -185,7 +185,6 @@ private int fullmoveNumber = 1;
                         } else {
                             lastEngineFen = "";
                             lastDisplayedArrowFen = "";
-                            observedStm = newSide;
                             panelStatus("Now playing " + newSide);
                         }
                     }
