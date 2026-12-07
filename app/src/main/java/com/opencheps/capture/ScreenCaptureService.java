@@ -78,6 +78,13 @@ public class ScreenCaptureService extends Service {
     private volatile boolean busy = false;
     private volatile boolean paused = false;
     private volatile boolean autoMovesEnabled = false;
+    private boolean autoReady = false;
+    private boolean autoAwaitingOwnMoveApplied = false;
+    private boolean autoWaitingForOpponent = false;
+    private String autoExpectedPlacement = null;
+    private String autoOpponentBaseline = null;
+    private String autoCandidatePlacement = null;
+    private int autoCandidateRepeats = 0;
 
     private Side userSide = Side.WHITE;
 // Chess game history
@@ -182,8 +189,15 @@ private int fullmoveNumber = 1;
                     @Override public void onStop() { autoMovesEnabled = false; stopSelf(); }
                     @Override public void onAutoMoveToggle(boolean enabled) {
                         autoMovesEnabled = enabled;
+                        autoReady = enabled;
+                        autoAwaitingOwnMoveApplied = false;
+                        autoWaitingForOpponent = false;
+                        autoExpectedPlacement = null;
+                        autoOpponentBaseline = null;
+                        autoCandidatePlacement = null;
+                        autoCandidateRepeats = 0;
                         panelStatus(enabled
-                                ? "AUTO включён · ожидается безопасная проверка хода"
+                                ? "AUTO: подтверждена игра против бота и ваш ход"
                                 : "Автоматические ходы выключены");
                     }
                     @Override public void onRecalibrate() {
@@ -303,11 +317,15 @@ private int fullmoveNumber = 1;
                 if (parts.length >= 6) {
                     parts[1] = userSide == Side.BLACK ? "b" : "w";
                     String fen = String.join(" ", parts);
+                    if (!autoTurnAllowsAnalysis(fen, digital.getConfidence())) {
+                        if (autoMovesEnabled) panelStatus("AUTO · жду подтверждения изменения позиции");
+                        return;
+                    }
                     OverlayService.setBoardFrameColor(0x6600C853);
                     panelStatus("Доска распознана · " + digital.getTier() + " · точность "
                             + Math.round(digital.getConfidence() * 100) + "%");
                     if (!fen.equals(lastEngineFen)) {
-                        queryEngineAndRenderFromFen(fen, board);
+                        queryEngineAndRenderFromFen(fen, board, digital.getConfidence());
                     } else {
                         repushCurrentArrows(board);
                         panelStatus("Позиция распознана · подсказки готовы");
@@ -507,7 +525,92 @@ if (m.mover == Side.BLACK) {
         return v.ok ? grid : null;
     }
 
-    private void queryEngineAndRenderFromFen(String fen, BoardDetector.Board board) {
+
+    private boolean autoTurnAllowsAnalysis(String fen, double confidence) {
+        if (!autoMovesEnabled) return true;
+        if (confidence < 0.80) return false;
+        String placement = fen.split("\\s+")[0];
+        if (!placement.equals(autoCandidatePlacement)) {
+            autoCandidatePlacement = placement;
+            autoCandidateRepeats = 1;
+            return false;
+        }
+        autoCandidateRepeats++;
+        if (autoCandidateRepeats < 2) return false;
+        if (autoAwaitingOwnMoveApplied) {
+            if (placement.equals(autoExpectedPlacement)) {
+                autoAwaitingOwnMoveApplied = false;
+                autoWaitingForOpponent = true;
+                autoOpponentBaseline = placement;
+                panelStatus("Ваш ход выполнен · жду ход бота");
+            }
+            return false;
+        }
+        if (autoWaitingForOpponent) {
+            if (placement.equals(autoOpponentBaseline)) return false;
+            autoWaitingForOpponent = false;
+            autoReady = true;
+            panelStatus("Ход бота обнаружен · анализирую ответ");
+            return true;
+        }
+        return autoReady;
+    }
+
+    private String applyUciPlacement(String fen, String uci) {
+        try {
+            String[] fields = fen.trim().split("\\s+");
+            if (fields.length < 4 || uci == null || uci.length() != 4) return null;
+            String[] rows = fields[0].split("/");
+            if (rows.length != 8) return null;
+            char[][] b = new char[8][8];
+            for (int r = 0; r < 8; r++) {
+                int file = 0;
+                for (int i = 0; i < rows[r].length(); i++) {
+                    char ch = rows[r].charAt(i);
+                    if (Character.isDigit(ch)) file += ch - '0';
+                    else if (file < 8) b[r][file++] = ch;
+                }
+                if (file != 8) return null;
+            }
+            int ff = uci.charAt(0) - 'a', fr = 8 - (uci.charAt(1) - '0');
+            int tf = uci.charAt(2) - 'a', tr = 8 - (uci.charAt(3) - '0');
+            if (ff < 0 || ff > 7 || tf < 0 || tf > 7 || fr < 0 || fr > 7 || tr < 0 || tr > 7) return null;
+            char piece = b[fr][ff];
+            if (piece == 0) return null;
+            if (Character.toLowerCase(piece) == 'p' && ff != tf && b[tr][tf] == 0) {
+                int capturedRow = tr + (Character.isUpperCase(piece) ? 1 : -1);
+                if (capturedRow >= 0 && capturedRow < 8) b[capturedRow][tf] = 0;
+            }
+            b[fr][ff] = 0;
+            b[tr][tf] = piece;
+            if (Character.toLowerCase(piece) == 'k' && Math.abs(tf - ff) == 2) {
+                int rookFrom = tf > ff ? 7 : 0;
+                int rookTo = tf > ff ? tf - 1 : tf + 1;
+                b[tr][rookTo] = b[tr][rookFrom];
+                b[tr][rookFrom] = 0;
+            }
+            StringBuilder out = new StringBuilder();
+            for (int r = 0; r < 8; r++) {
+                if (r > 0) out.append('/');
+                int empty = 0;
+                for (int file = 0; file < 8; file++) {
+                    char p = b[r][file];
+                    if (p == 0) empty++;
+                    else {
+                        if (empty > 0) { out.append(empty); empty = 0; }
+                        out.append(p);
+                    }
+                }
+                if (empty > 0) out.append(empty);
+            }
+            return out.toString();
+        } catch (Exception e) {
+            Log.w(TAG, "AUTO expected-position calculation failed", e);
+            return null;
+        }
+    }
+
+    private void queryEngineAndRenderFromFen(String fen, BoardDetector.Board board, double confidence) {
         lastEngineFen = fen;
         int think = Prefs.thinkMs(getApplicationContext());
         int multiPv = Math.max(1, Math.min(3, Prefs.multiPv(getApplicationContext())));
@@ -528,7 +631,35 @@ if (m.mover == Side.BLACK) {
                     ? "M" + Math.abs(plyToMate(best.cp))
                     : String.format("%+.2f", best.cp / 100.0);
             panelEval("ЛУЧШИЙ ХОД: " + formatUci(best.uci) + "  ·  оценка " + evalStr);
-            panelStatus("Анализ готов · " + dt + " мс");
+            if (autoMovesEnabled && autoReady) {
+                if (confidence < 0.80 || best.uci == null || best.uci.length() != 4) {
+                    autoMovesEnabled = false;
+                    autoReady = false;
+                    panelStatus("AUTO остановлен · низкая точность или ход с превращением");
+                } else {
+                    String expected = applyUciPlacement(fen, best.uci);
+                    int ff = best.uci.charAt(0) - 'a';
+                    int fr = best.uci.charAt(1) - '1';
+                    int tf = best.uci.charAt(2) - 'a';
+                    int tr = best.uci.charAt(3) - '1';
+                    boolean sent = expected != null && ChessTapAccessibilityService.performMove(
+                            boardBoundsOnScreen(board), ff, fr, tf, tr,
+                            userSide == Side.WHITE, true);
+                    if (sent) {
+                        autoExpectedPlacement = expected;
+                        autoAwaitingOwnMoveApplied = true;
+                        autoWaitingForOpponent = false;
+                        autoReady = false;
+                        panelStatus("Ход отправлен · проверяю изменение доски");
+                    } else {
+                        autoMovesEnabled = false;
+                        autoReady = false;
+                        panelStatus("AUTO остановлен · проверьте Chess.com/Lichess и разрешение службы");
+                    }
+                }
+            } else {
+                panelStatus("Анализ готов · " + dt + " мс");
+            }
         } catch (Exception e) {
             Log.e(TAG, "digital FEN engine query failed", e);
             panelStatus("Ошибка анализа распознанной позиции");
