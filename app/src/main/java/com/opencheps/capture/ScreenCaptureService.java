@@ -287,9 +287,13 @@ private int fullmoveNumber = 1;
                     panelStatus("Ошибка распознавания доски");
                 }
             }
+            // Keep the legacy detector as a real fallback even when the ONNX
+            // recognizer is initialized but cannot classify this board/theme.
+            // Previously, merely initializing DigitalBoardRecognizer disabled
+            // BoardDetector completely, so one ONNX miss meant "no board".
             BoardDetector.Board board = digital != null
                     ? new BoardDetector.Board(digital.getLeft(), digital.getTop(), digital.getSide(), digital.getConfidence())
-                    : (digitalRecognizer == null ? BoardDetector.locate(bmp) : null);
+                    : BoardDetector.locate(bmp);
 
             if (board == null) {
                 lostBoardCount++;
