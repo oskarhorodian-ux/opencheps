@@ -36,7 +36,7 @@
                 android:layout_height="wrap_content"/>
             <TextView
                 android:id="@+id/panelStatus"
-                android:text="Starting…"
+                android:text="Запуск…"
                 android:textColor="#FFA5D6A7"
                 android:textSize="10sp"
                 android:maxWidth="180dp"
@@ -53,7 +53,7 @@
             android:layout_width="34dp"
             android:layout_height="34dp"
             android:layout_marginEnd="3dp"
-            android:contentDescription="Recalibrate"/>
+            android:contentDescription="Перекалибровать доску"/>
 
         <ImageButton
             android:id="@+id/panelToggle"
@@ -62,7 +62,7 @@
             android:layout_width="34dp"
             android:layout_height="34dp"
             android:layout_marginEnd="3dp"
-            android:contentDescription="Pause"/>
+            android:contentDescription="Пауза"/>
 
         <ImageButton
             android:id="@+id/panelStop"
@@ -70,10 +70,20 @@
             android:src="@android:drawable/ic_menu_close_clear_cancel"
             android:layout_width="34dp"
             android:layout_height="34dp"
-            android:contentDescription="Stop"/>
+            android:contentDescription="Остановить"/>
+        
+        <ImageButton
+            android:id="@+id/panelCollapse"
+            android:background="@drawable/panel_btn_alt"
+            android:src="@android:drawable/arrow_down_float"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="3dp"
+            android:contentDescription="Свернуть панель"/>
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/panelDetails"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingTop="6dp"
@@ -81,7 +91,7 @@
         android:layout_height="wrap_content">
 
         <TextView
-            android:text="I play:"
+            android:text="Мой цвет:"
             android:textColor="#FFB0BEC5"
             android:textSize="11sp"
             android:paddingEnd="8dp"
@@ -90,7 +100,7 @@
 
         <TextView
             android:id="@+id/sideWhite"
-            android:text="WHITE"
+            android:text="БЕЛЫЕ"
             android:textColor="#FF000000"
             android:textStyle="bold"
             android:textSize="11sp"
@@ -105,7 +115,7 @@
 
         <TextView
             android:id="@+id/sideBlack"
-            android:text="BLACK"
+            android:text="ЧЁРНЫЕ"
             android:textColor="#FFCCCCCC"
             android:textSize="11sp"
             android:paddingStart="12dp"
