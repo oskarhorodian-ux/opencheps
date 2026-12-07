@@ -22,7 +22,9 @@ public class FloatingPanel {
     private View root;
     private WindowManager.LayoutParams lp;
     private TextView statusTv, evalTv, sideWhiteTv, sideBlackTv;
-    private ImageButton toggleBtn, collapseBtn;\n    private View detailsRow;\n    private boolean collapsed = false;
+    private ImageButton toggleBtn, collapseBtn;
+    private View detailsRow;
+    private boolean collapsed = false;
     private boolean paused = false;
     private Side userSide = Side.WHITE;
     private int screenW, screenH;
@@ -50,7 +52,9 @@ public class FloatingPanel {
         evalTv      = root.findViewById(R.id.panelEval);
         sideWhiteTv = root.findViewById(R.id.sideWhite);
         sideBlackTv = root.findViewById(R.id.sideBlack);
-        toggleBtn   = root.findViewById(R.id.panelToggle);\n        collapseBtn = root.findViewById(R.id.panelCollapse);\n        detailsRow = root.findViewById(R.id.panelDetails);
+        toggleBtn   = root.findViewById(R.id.panelToggle);
+        collapseBtn = root.findViewById(R.id.panelCollapse);
+        detailsRow = root.findViewById(R.id.panelDetails);
         ImageButton stopBtn  = root.findViewById(R.id.panelStop);
         ImageButton recalBtn = root.findViewById(R.id.panelRecal);
 
