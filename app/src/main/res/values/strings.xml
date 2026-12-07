@@ -1,15 +1,22 @@
 <resources>
-    <string name="app_name">OpenCheps</string>
-    <string name="tagline">Screen-watching chess assistant • Stockfish 18</string>
-    <string name="start">Start Watching</string>
-    <string name="stop">Stop</string>
-    <string name="grant_overlay">Grant Overlay Permission</string>
-    <string name="overlay_granted">Overlay granted ✓</string>
-    <string name="status_idle">Idle</string>
-    <string name="status_running">Watching — see floating panel</string>
-    <string name="notif_channel">OpenCheps Service</string>
-    <string name="notif_title">OpenCheps is watching</string>
-    <string name="notif_text">Tap Stop on the floating panel to end the session</string>
-    <string name="how_it_works">How auto-detection works</string>
-    <string name="how_it_works_body">1. Pick your colour above.\n2. Open chess app on STARTING position.\n3. Tap Start Watching, accept both prompts.\n4. App locates the board and learns piece templates.\n5. Arrows appear only on YOUR turn.\n6. If position glitches: tap recalibrate on the floating panel.</string>
+    <string name="app_name">ChessMaster</string>
+    <string name="tagline">Шахматный помощник • Stockfish 18</string>
+    <string name="start">Запустить анализ</string>
+    <string name="stop">Остановить</string>
+    <string name="grant_overlay">Разрешить отображение поверх окон</string>
+    <string name="overlay_granted">Отображение поверх окон разрешено ✓</string>
+    <string name="status_idle">Не запущено</string>
+    <string name="status_running">Анализ запущен — смотрите плавающую панель</string>
+    <string name="notif_channel">Служба ChessMaster</string>
+    <string name="notif_title">ChessMaster анализирует экран</string>
+    <string name="notif_text">Нажмите «Остановить» на плавающей панели, чтобы завершить анализ</string>
+    <string name="how_it_works">Как пользоваться</string>
+    <string name="how_it_works_body">1. Выберите свой цвет фигур.\n2. Откройте шахматную доску в начальной позиции.\n3. Нажмите «Запустить анализ» и разрешите захват экрана.\n4. Приложение найдёт доску и распознает фигуры.\n5. Стрелки показывают лучшие ходы в ваш ход.\n6. Если распознавание сбилось, нажмите кнопку калибровки на плавающей панели.</string>
+    <string name="choose_side">За какой цвет вы играете?</string>
+    <string name="side_help">Подсказки ходов будут появляться только в ваш ход.</string>
+    <string name="white">Белые</string>
+    <string name="black">Чёрные</string>
+    <string name="think_help">Чем дольше анализ, тем сильнее расчёт, но тем медленнее ответ. Stockfish 18 использует до 2 потоков.</string>
+    <string name="arrows_count">Количество вариантов: 3</string>
+    <string name="think_initial">Время анализа: 1500 мс</string>
 </resources>
