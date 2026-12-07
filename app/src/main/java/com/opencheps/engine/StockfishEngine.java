@@ -1,12 +1,13 @@
 package com.opencheps.engine;
 
 import android.content.Context;
-import android.content.pm.ApplicationInfo;
 import android.util.Log;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.util.ArrayList;
@@ -24,6 +25,7 @@ public class StockfishEngine {
     }
 
     private static final String TAG = "OC/Engine";
+    private static final String STOCKFISH_ASSET = "stockfish/stockfish";
 
     private Process proc;
     private BufferedWriter in;
@@ -33,11 +35,8 @@ public class StockfishEngine {
 
     public synchronized void start(Context ctx) throws Exception {
         if (ready) return;
-        ApplicationInfo ai = ctx.getApplicationInfo();
-        File bin = new File(ai.nativeLibraryDir, "libstockfish.so");
-        if (!bin.exists()) {
-            throw new RuntimeException("Stockfish native lib missing at " + bin);
-        }
+        File bin = new File(new File(ctx.getFilesDir(), "engine"), "stockfish");
+        installEngineIfNeeded(ctx, bin);
 
         ProcessBuilder pb = new ProcessBuilder(bin.getAbsolutePath());
         pb.redirectErrorStream(true);
@@ -59,6 +58,50 @@ public class StockfishEngine {
         waitFor("readyok", 6000);
         ready = true;
         Log.i(TAG, "Stockfish 18 ready: " + bin.getAbsolutePath());
+    }
+
+    private void installEngineIfNeeded(Context ctx, File bin) throws Exception {
+        if (bin.isFile() && bin.length() > 0) {
+            if (!bin.canExecute() && !bin.setExecutable(true, true)) {
+                throw new RuntimeException("Cannot make Stockfish executable: " + bin);
+            }
+            return;
+        }
+
+        File parent = bin.getParentFile();
+        if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) {
+            throw new RuntimeException("Cannot create Stockfish directory");
+        }
+
+        File temp = new File(parent, "stockfish.tmp");
+        try (InputStream src = ctx.getAssets().open(STOCKFISH_ASSET);
+             FileOutputStream dst = new FileOutputStream(temp)) {
+            byte[] buffer = new byte[64 * 1024];
+            int count;
+            while ((count = src.read(buffer)) != -1) dst.write(buffer, 0, count);
+            dst.getFD().sync();
+        } catch (Exception e) {
+            // Do not leave a partial executable that could be mistaken for a valid install.
+            //noinspection ResultOfMethodCallIgnored
+            temp.delete();
+            throw e;
+        }
+
+        if (!temp.setReadable(true, true) || !temp.setExecutable(true, true)) {
+            //noinspection ResultOfMethodCallIgnored
+            temp.delete();
+            throw new RuntimeException("Cannot set Stockfish file permissions");
+        }
+        if (bin.exists() && !bin.delete()) {
+            //noinspection ResultOfMethodCallIgnored
+            temp.delete();
+            throw new RuntimeException("Cannot replace old Stockfish executable");
+        }
+        if (!temp.renameTo(bin)) {
+            //noinspection ResultOfMethodCallIgnored
+            temp.delete();
+            throw new RuntimeException("Cannot install Stockfish executable");
+        }
     }
 
     private void setMultiPv(int n) throws Exception {
