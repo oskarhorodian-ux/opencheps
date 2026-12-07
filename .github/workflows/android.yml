@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [ main, 'feature/**' ]
+    branches: [ main, 'feature/**', 'fix/**' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -74,8 +74,22 @@ jobs:
       - name: Build debug APK splits
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
+      - name: Validate generated APKs
+        run: |
+          set -euo pipefail
+          SDK_BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          for apk in app/build/outputs/apk/debug/*-debug.apk; do
+            [ -f "$apk" ] || continue
+            echo "=== $apk ==="
+            "$SDK_BUILD_TOOLS/zipalign" -c -v 4 "$apk"
+            "$SDK_BUILD_TOOLS/apksigner" verify --verbose --print-certs "$apk"
+            "$SDK_BUILD_TOOLS/aapt" dump badging "$apk" | head -n 5
+            sha256sum "$apk"
+            unzip -t "$apk" | tail -n 1
+          done
+
       - name: List APKs
-        run: find app/build/outputs/apk -name '*.apk' -exec ls -lh {} \;
+        run: find app/build/outputs/apk -name '*.apk' -exec ls -lh {} \\;
 
       - name: Upload arm64 APK
         uses: actions/upload-artifact@v4
