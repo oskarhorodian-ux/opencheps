@@ -83,6 +83,7 @@ public class FloatingPanel {
             if (listener != null) listener.onStop();
         });
         recalBtn.setOnClickListener(v -> {
+            disableAutoMode();
             if (listener != null) listener.onRecalibrate();
         });
 
@@ -187,9 +188,24 @@ public class FloatingPanel {
 
     private void chooseSide(Side s) {
         if (s == userSide) return;
+        disableAutoMode();
         userSide = s;
         renderSideToggle();
         if (listener != null) listener.onSideChange(s);
+    }
+
+    private void disableAutoMode() {
+        autoConfirmPending = false;
+        if (!autoEnabled) {
+            if (autoBtn != null) autoBtn.setText("AUTO: ВЫКЛ");
+            return;
+        }
+        autoEnabled = false;
+        if (autoBtn != null) {
+            autoBtn.setText("AUTO: ВЫКЛ");
+            autoBtn.setBackgroundResource(R.drawable.panel_btn_alt);
+        }
+        if (listener != null) listener.onAutoMoveToggle(false);
     }
 
     private void renderSideToggle() {
