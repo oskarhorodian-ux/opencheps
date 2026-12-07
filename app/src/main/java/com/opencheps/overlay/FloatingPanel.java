@@ -87,6 +87,10 @@ public class FloatingPanel {
         });
 
         autoBtn.setOnClickListener(v -> {
+            if (paused && !autoEnabled) {
+                setStatus("Сначала возобновите анализ");
+                return;
+            }
             if (autoEnabled) {
                 autoEnabled = false;
                 autoConfirmPending = false;
