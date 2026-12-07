@@ -263,7 +263,7 @@ private int fullmoveNumber = 1;
                 }
             }
             BoardDetector.Board board = digital != null
-                    ? new BoardDetector.Board(digital.left, digital.top, digital.side, digital.confidence)
+                    ? new BoardDetector.Board(digital.getLeft(), digital.getTop(), digital.getSide(), digital.getConfidence())
                     : (digitalRecognizer == null ? BoardDetector.locate(bmp) : null);
 
             if (board == null) {
@@ -289,13 +289,13 @@ private int fullmoveNumber = 1;
             }
 
             if (digital != null) {
-                String[] parts = digital.fen.trim().split("\\s+");
+                String[] parts = digital.getFen().trim().split("\\s+");
                 if (parts.length >= 6) {
                     parts[1] = userSide == Side.BLACK ? "b" : "w";
                     String fen = String.join(" ", parts);
                     OverlayService.setBoardFrameColor(0x6600C853);
-                    panelStatus("Доска распознана · " + digital.tier + " · точность "
-                            + Math.round(digital.confidence * 100) + "%");
+                    panelStatus("Доска распознана · " + digital.getTier() + " · точность "
+                            + Math.round(digital.getConfidence() * 100) + "%");
                     if (!fen.equals(lastEngineFen)) {
                         queryEngineAndRenderFromFen(fen, board);
                     } else {
