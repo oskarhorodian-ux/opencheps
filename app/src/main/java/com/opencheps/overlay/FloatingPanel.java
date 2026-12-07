@@ -22,7 +22,7 @@ public class FloatingPanel {
     private View root;
     private WindowManager.LayoutParams lp;
     private TextView statusTv, evalTv, sideWhiteTv, sideBlackTv;
-    private ImageButton toggleBtn;
+    private ImageButton toggleBtn, collapseBtn;\n    private View detailsRow;\n    private boolean collapsed = false;
     private boolean paused = false;
     private Side userSide = Side.WHITE;
     private int screenW, screenH;
@@ -50,7 +50,7 @@ public class FloatingPanel {
         evalTv      = root.findViewById(R.id.panelEval);
         sideWhiteTv = root.findViewById(R.id.sideWhite);
         sideBlackTv = root.findViewById(R.id.sideBlack);
-        toggleBtn   = root.findViewById(R.id.panelToggle);
+        toggleBtn   = root.findViewById(R.id.panelToggle);\n        collapseBtn = root.findViewById(R.id.panelCollapse);\n        detailsRow = root.findViewById(R.id.panelDetails);
         ImageButton stopBtn  = root.findViewById(R.id.panelStop);
         ImageButton recalBtn = root.findViewById(R.id.panelRecal);
 
@@ -66,6 +66,17 @@ public class FloatingPanel {
         });
         recalBtn.setOnClickListener(v -> {
             if (listener != null) listener.onRecalibrate();
+        });
+        collapseBtn.setOnClickListener(v -> {
+            collapsed = !collapsed;
+            detailsRow.setVisibility(collapsed ? View.GONE : View.VISIBLE);
+            evalTv.setVisibility(collapsed ? View.GONE : View.VISIBLE);
+            collapseBtn.setImageResource(collapsed
+                    ? android.R.drawable.arrow_up_float
+                    : android.R.drawable.arrow_down_float);
+            collapseBtn.setContentDescription(collapsed ? "Развернуть панель" : "Свернуть панель");
+            root.requestLayout();
+            try { wm.updateViewLayout(root, lp); } catch (Exception ignored) {}
         });
         sideWhiteTv.setOnClickListener(v -> chooseSide(Side.WHITE));
         sideBlackTv.setOnClickListener(v -> chooseSide(Side.BLACK));
